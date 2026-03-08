@@ -1,0 +1,38 @@
+package ru.fefu.spacex.ui.list
+
+import androidx.compose.runtime.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import ru.fefu.spacex.domain.model.Launch
+import ru.fefu.spacex.domain.repository.LaunchRepository
+import ru.fefu.spacex.ui.state.UiState
+import ru.fefu.spacex.ui.common.ErrorMapper
+import javax.inject.Inject
+
+@HiltViewModel
+class LaunchListViewModel @Inject constructor(
+    private val repository: LaunchRepository
+) : ViewModel() {
+
+    var state by mutableStateOf<UiState<List<Launch>>>(UiState.Loading)
+        private set
+
+    init {
+        load()
+    }
+
+    fun load() {
+        viewModelScope.launch {
+            state = UiState.Loading
+
+            val result = repository.getLaunches()
+
+            state = result.fold(
+                onSuccess = { UiState.Content(it) },
+                onFailure = { UiState.Error(ErrorMapper.mapErrorToString(it)) }
+            )
+        }
+    }
+}
