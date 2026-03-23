@@ -8,4 +8,6 @@ interface LaunchRepository {
     suspend fun addFavorite(id: String)
     suspend fun removeFavorite(id: String)
     suspend fun isFavorite(id: String): Boolean
+    suspend fun getAllFavoriteIds(): Set<String>
+    suspend fun getFavoriteLaunches(): Result<List<Launch>>
 }

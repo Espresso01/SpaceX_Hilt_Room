@@ -7,7 +7,8 @@ import ru.fefu.spacex.data.local.entity.FavoriteLaunchEntity
 
 @Database(
     entities = [FavoriteLaunchEntity::class],
-    version = 1
+    version = 1,
+    exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 

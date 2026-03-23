@@ -19,6 +19,19 @@ class LaunchListViewModel @Inject constructor(
     var state by mutableStateOf<UiState<List<Launch>>>(UiState.Loading)
         private set
 
+    var searchQuery by mutableStateOf("")
+        private set
+
+    private var allLaunches: List<Launch> = emptyList()
+
+    val filteredLaunches: List<Launch>
+        get() = allLaunches.filter {
+            it.name.contains(searchQuery, ignoreCase = true)
+        }
+
+    var favoriteIds by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     init {
         load()
     }
@@ -27,12 +40,39 @@ class LaunchListViewModel @Inject constructor(
         viewModelScope.launch {
             state = UiState.Loading
 
-            val result = repository.getLaunches()
+            val launchesResult = repository.getLaunches()
+            val favoritesResult = runCatching { repository.getAllFavoriteIds() }
 
-            state = result.fold(
-                onSuccess = { UiState.Content(it) },
-                onFailure = { UiState.Error(ErrorMapper.mapErrorToString(it)) }
+            launchesResult.fold(
+                onSuccess = { launches ->
+                    allLaunches = launches
+                    favoriteIds = favoritesResult.getOrElse { emptySet() }
+                    if (allLaunches.isEmpty()) {
+                        state = UiState.Empty
+                    } else {
+                        state = UiState.Content(allLaunches)
+                    }
+                },
+                onFailure = { e ->
+                    state = UiState.Error(ErrorMapper.mapErrorToString(e))
+                }
             )
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        searchQuery = query
+    }
+
+    fun toggleFavorite(id: String) {
+        viewModelScope.launch {
+            val wasFavorite = id in favoriteIds
+            if (wasFavorite) {
+                repository.removeFavorite(id)
+            } else {
+                repository.addFavorite(id)
+            }
+            favoriteIds = repository.getAllFavoriteIds()
         }
     }
 }

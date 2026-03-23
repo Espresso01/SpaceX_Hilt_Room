@@ -6,9 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.fefu.spacex.ui.state.UiState
 
@@ -38,36 +35,14 @@ fun LaunchDetailScreen(
             is UiState.Content -> {
 
                 val launch = state.data
-                val isFavorite = viewModel.isFavorite
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        Text(
-                            text = launch.name,
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        IconButton(
-                            onClick = { viewModel.toggleFavorite() }
-                        ) {
-                            Icon(
-                                imageVector =
-                                    if (isFavorite)
-                                        Icons.Default.Star
-                                    else
-                                        Icons.Outlined.StarBorder,
-                                contentDescription = "Favorite"
-                            )
-                        }
-                    }
+                    Text(
+                        text = launch.name,
+                        style = MaterialTheme.typography.headlineMedium
+                    )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -88,9 +63,13 @@ fun LaunchDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = { viewModel.load(id) }) {
-                        Text("Retry")
+                        Text("Повторить")
                     }
                 }
+            }
+
+            UiState.Empty -> {
+                Text("Нет данных о запуске")
             }
         }
     }

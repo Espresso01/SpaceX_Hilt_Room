@@ -7,8 +7,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import ru.fefu.spacex.domain.model.Launch
 import ru.fefu.spacex.domain.repository.LaunchRepository
-import ru.fefu.spacex.ui.state.UiState
 import ru.fefu.spacex.ui.common.ErrorMapper
+import ru.fefu.spacex.ui.state.UiState
 import javax.inject.Inject
 
 @HiltViewModel
@@ -28,36 +28,15 @@ class LaunchDetailViewModel @Inject constructor(
         currentId = id
 
         viewModelScope.launch {
+            isFavorite = repository.isFavorite(id)
 
             state = UiState.Loading
-
             val result = repository.getLaunchById(id)
 
             state = result.fold(
-                onSuccess = {
-                    isFavorite = repository.isFavorite(id)
-                    UiState.Content(it)
-                },
-                onFailure = {
-                    UiState.Error(ErrorMapper.mapErrorToString(it))
-                }
+                onSuccess = { launch -> UiState.Content(launch) },
+                onFailure = { e -> UiState.Error(ErrorMapper.mapErrorToString(e)) }
             )
-        }
-    }
-
-    fun toggleFavorite() {
-
-        val id = currentId ?: return
-
-        viewModelScope.launch {
-
-            if (isFavorite) {
-                repository.removeFavorite(id)
-            } else {
-                repository.addFavorite(id)
-            }
-
-            isFavorite = !isFavorite
         }
     }
 }

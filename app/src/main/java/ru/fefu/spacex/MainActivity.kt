@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.*
 import dagger.hilt.android.AndroidEntryPoint
 import ru.fefu.spacex.ui.detail.LaunchDetailScreen
+import ru.fefu.spacex.ui.favorite.FavoriteLaunchesScreen
 import ru.fefu.spacex.ui.list.LaunchListScreen
 
 @AndroidEntryPoint
@@ -34,6 +35,14 @@ fun SpaceXNavHost() {
         composable("detail/{id}") { backStackEntry ->
             val id = backStackEntry.arguments?.getString("id")!!
             LaunchDetailScreen(id)
+        }
+
+        composable("favorites") {
+            FavoriteLaunchesScreen(
+                onLaunchClick = { launchId ->
+                    navController.navigate("detail/$launchId")
+                }
+            )
         }
     }
 }

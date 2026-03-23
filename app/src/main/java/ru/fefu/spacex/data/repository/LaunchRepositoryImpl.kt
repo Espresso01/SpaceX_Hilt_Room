@@ -17,17 +17,10 @@ class LaunchRepositoryImpl @Inject constructor(
 
     override suspend fun getLaunches(): Result<List<Launch>> {
         return try {
-
             val response = api.queryLaunches(
-                LaunchQuery(
-                    options = QueryOptions(limit = 20)
-                )
+                LaunchQuery(options = QueryOptions(limit = 20))
             )
-
-            val launches = response.docs.map { it.toDomain() }
-
-            Result.success(launches)
-
+            Result.success(response.docs.map { it.toDomain() })
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -51,6 +44,20 @@ class LaunchRepositoryImpl @Inject constructor(
 
     override suspend fun isFavorite(id: String): Boolean {
         return favoriteDao.isFavorite(id)
+    }
+
+    override suspend fun getAllFavoriteIds(): Set<String> {
+        return favoriteDao.getFavorites().map { it.launchId }.toSet()
+    }
+
+    override suspend fun getFavoriteLaunches(): Result<List<Launch>> {
+        val favoriteIds = getAllFavoriteIds()
+        if (favoriteIds.isEmpty()) {
+            return Result.success(emptyList())
+        }
+        return getLaunches().mapCatching { launches ->
+            launches.filter { it.id in favoriteIds }
+        }
     }
 
     private fun LaunchDto.toDomain() = Launch(

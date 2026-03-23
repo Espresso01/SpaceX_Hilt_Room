@@ -4,8 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -20,11 +23,19 @@ fun LaunchListScreen(
     viewModel: LaunchListViewModel = hiltViewModel()
 ) {
     val state = viewModel.state
+    val searchQuery = viewModel.searchQuery
+    val filteredLaunches = viewModel.filteredLaunches
+    val favoriteIds = viewModel.favoriteIds
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("SpaceX Launches") }
+                title = { Text("SpaceX Launches") },
+                actions = {
+                    IconButton(onClick = { navController.navigate("favorites") }) {
+                        Icon(Icons.Default.Star, contentDescription = "Favorites")
+                    }
+                }
             )
         },
         bottomBar = {
@@ -41,42 +52,72 @@ fun LaunchListScreen(
             }
         }
     ) { padding ->
-
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentAlignment = Alignment.Center
+                .padding(padding)
         ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = viewModel::updateSearchQuery,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text("Search...") },
+                singleLine = true
+            )
 
             when (state) {
-
                 UiState.Loading -> {
-                    CircularProgressIndicator()
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
 
                 is UiState.Content -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(state.data) { launch ->
-                            Text(
-                                text = launch.name,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("detail/${launch.id}")
-                                    }
-                                    .padding(16.dp)
-                            )
-                            HorizontalDivider()
+                    if (filteredLaunches.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Нет запусков, соответствующих запросу.")
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(filteredLaunches) { launch ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            navController.navigate("detail/${launch.id}")
+                                        }
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = launch.name,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = if (launch.id in favoriteIds)
+                                            Icons.Default.Star
+                                        else
+                                            Icons.Outlined.StarBorder,
+                                        contentDescription = "Favorite",
+                                        modifier = Modifier.clickable {
+                                            viewModel.toggleFavorite(launch.id)
+                                        }
+                                    )
+                                }
+                                HorizontalDivider()
+                            }
                         }
                     }
                 }
 
                 is UiState.Error -> {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Text(
                             text = state.message,
@@ -84,8 +125,14 @@ fun LaunchListScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(onClick = { viewModel.load() }) {
-                            Text("Retry")
+                            Text("Повторить")
                         }
+                    }
+                }
+
+                UiState.Empty -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Нет доступных запусков.")
                     }
                 }
             }
